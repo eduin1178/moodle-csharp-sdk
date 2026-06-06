@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MoodleSharp.DevApi/MoodleSharp.DevApi.csproj" />
+    <Project Path="src/MoodleSharp/MoodleSharp.csproj" />
+  </Folder>
+</Solution>

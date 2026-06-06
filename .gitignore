@@ -55,3 +55,20 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# ---- Específico del proyecto (lab Docker Moodle + MoodleSharp) ----
+# Variantes de entorno con secretos; env.example SÍ se versiona
+.env.*
+!env.example
+
+# Config de desarrollo: contiene el token de lab de Moodle
+appsettings.Development.json
+
+# IDE / editores
+.vs/
+.vscode/
+.idea/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

@@ -1,0 +1,100 @@
+# =============================================================================
+# Moodle - Stack de pruebas de integración
+# =============================================================================
+#   - moodle    : aplicación Moodle 5.1 (imagen Bitnami legacy)
+#   - mariadb   : base de datos, con el puerto expuesto al host
+#   - adminer   : explorador web de la base de datos
+#
+# Los volúmenes se mapean a carpetas locales bajo ./data para que los datos
+# persistan dentro de este proyecto y puedas inspeccionarlos directamente.
+#
+# Uso:
+#   docker compose up -d
+#   Moodle    -> http://localhost:${MOODLE_HTTP_PORT}
+#   Adminer   -> http://localhost:${ADMINER_PORT}
+#   MariaDB   -> localhost:${MARIADB_PORT}
+# =============================================================================
+
+services:
+  mariadb:
+    image: docker.io/bitnamilegacy/mariadb:${MARIADB_IMAGE_TAG}
+    container_name: moodle-mariadb
+    environment:
+      - MARIADB_ROOT_PASSWORD=${MARIADB_ROOT_PASSWORD}
+      - MARIADB_DATABASE=${MARIADB_DATABASE}
+      - MARIADB_USER=${MARIADB_USER}
+      - MARIADB_PASSWORD=${MARIADB_PASSWORD}
+      - MARIADB_CHARACTER_SET=utf8mb4
+      - MARIADB_COLLATE=utf8mb4_unicode_ci
+    ports:
+      # Base de datos accesible desde el host (para tu app y clientes externos).
+      - "${MARIADB_PORT}:3306"
+    volumes:
+      # Volumen nombrado (no bind mount): en Windows/Docker Desktop los bind
+      # mounts rompen la inicialización Bitnami (setfacl sobre WSL2 se cuelga).
+      - mariadb_data:/bitnami/mariadb
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MARIADB_ROOT_PASSWORD}"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  moodle:
+    image: docker.io/bitnamilegacy/moodle:${MOODLE_IMAGE_TAG}
+    container_name: moodle-app
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      # --- Conexión a la base de datos ---
+      - MOODLE_DATABASE_TYPE=mariadb
+      - MOODLE_DATABASE_HOST=mariadb
+      - MOODLE_DATABASE_PORT_NUMBER=3306
+      - MOODLE_DATABASE_NAME=${MARIADB_DATABASE}
+      - MOODLE_DATABASE_USER=${MARIADB_USER}
+      - MOODLE_DATABASE_PASSWORD=${MARIADB_PASSWORD}
+      # --- Cuenta de administrador y sitio ---
+      - MOODLE_USERNAME=${MOODLE_USERNAME}
+      - MOODLE_PASSWORD=${MOODLE_PASSWORD}
+      - MOODLE_EMAIL=${MOODLE_EMAIL}
+      - MOODLE_SITE_NAME=${MOODLE_SITE_NAME}
+      # --- Comportamiento ---
+      - ALLOW_EMPTY_PASSWORD=no
+      - BITNAMI_DEBUG=true
+    ports:
+      - "${MOODLE_HTTP_PORT}:8080"
+      - "${MOODLE_HTTPS_PORT}:8443"
+    volumes:
+      # Volúmenes nombrados (no bind mounts). El código de Moodle son ~30k
+      # archivos; aplicar ACLs sobre ellos en un bind mount de Windows cuelga
+      # el arranque. La BD se inspecciona vía Adminer (8081) y el puerto 3306.
+      - moodle_data:/bitnami/moodle
+      - moodledata_data:/bitnami/moodledata
+    restart: unless-stopped
+
+  adminer:
+    image: docker.io/library/adminer:${ADMINER_IMAGE_TAG}
+    container_name: moodle-adminer
+    depends_on:
+      - mariadb
+    environment:
+      - ADMINER_DEFAULT_SERVER=mariadb
+      - ADMINER_DESIGN=dracula
+    ports:
+      - "${ADMINER_PORT}:8080"
+    restart: unless-stopped
+
+# -----------------------------------------------------------------------------
+# Volúmenes nombrados.
+# Viven en el filesystem nativo de la VM de Docker (ext4), no en el de Windows,
+# lo que evita el cuelgue de setfacl/ACLs propio de los bind mounts en Windows.
+# Para examinar los datos: usa Adminer (BD) o `docker volume inspect <nombre>`.
+# -----------------------------------------------------------------------------
+volumes:
+  mariadb_data:
+    driver: local
+  moodle_data:
+    driver: local
+  moodledata_data:
+    driver: local

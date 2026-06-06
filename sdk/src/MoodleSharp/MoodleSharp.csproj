@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- DTOs autoexplicativos: no exigimos doc XML en cada propiedad/parámetro. -->
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+  </PropertyGroup>
+
+  <!-- Metadatos del paquete NuGet -->
+  <PropertyGroup>
+    <PackageId>MoodleSharp</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>SINAI</Authors>
+    <Description>SDK de .NET para consumir los Web Services REST de Moodle. Cliente genérico, configurable y extensible.</Description>
+    <PackageTags>moodle;webservices;rest;lms;sdk</PackageTags>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.8" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.8" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.8" />
+  </ItemGroup>
+
+</Project>
